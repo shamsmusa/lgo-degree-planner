@@ -6,6 +6,8 @@ in your browser with no sign-in, and the course data refreshes itself from MIT e
 
 **Live site: <https://krishbhavnani.github.io/lgo-degree-planner/>**
 
+** With Finance Cert: <https://shamsmusa.github.io/lgo-degree-planner/>**
+
 > **Planning aid, not an official degree audit.** This tool is unofficial and can be wrong or out of
 > date. Confirm requirements and course details with the LGO program office, your department and the
 > [MIT Subject Listing](https://student.mit.edu/catalog/) before you register.
