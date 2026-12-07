@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LGO Degree Planner</title>
+<title>LGO Degree Planner + Finance Certificate</title>
 <link rel="stylesheet" href="app/styles.css">
 </head>
 <body>
 <header>
-  <h1>LGO Degree Planner</h1>
+  <h1>LGO Degree Planner <span class="h1-fin">+ Finance Certificate</span></h1>
   <div class="tabs">
     <button class="tab on" id="tab-browse">📚 Browse</button>
     <button class="tab" id="tab-plan">🗓 Plan</button>
@@ -44,6 +44,13 @@
 
     <h3>Action Learning</h3>
     <div class="frow"><label><input type="checkbox" id="f_al"> 🧪 Action Learning labs only</label></div>
+
+    <h3>Finance Certificate</h3>
+    <div class="checks" id="f_fin">
+      <label><input type="checkbox" data-fin-f="core"> Core (15.401 / 402 / 403 / 434)</label>
+      <label><input type="checkbox" data-fin-f="A"> Elective A (core finance)</label>
+      <label><input type="checkbox" data-fin-f="B"> Elective B</label>
+    </div>
 
     <h3>Research area</h3>
     <div class="checks" id="f_cat" style="max-height:200px;overflow:auto"></div>
@@ -132,6 +139,7 @@
 <!-- Optional personal overlay (gitignored personal/ folder). Missing on the public site, which is fine. -->
 <script src="personal/ratings.js" onerror="this.remove()"></script>
 <script src="app/engine.js"></script>
+<script src="app/fincert.js"></script>
 <script src="app/catalog.js"></script>
 <script src="app/state.js"></script>
 <script src="app/calendar.js"></script>

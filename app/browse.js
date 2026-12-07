@@ -20,6 +20,7 @@ const COLS = [
   {key:'category',label:'Research area', get:c=>c.category||'', render:c=>esc(c.category||'')},
   {key:'terms', label:'Your terms', num:true, get:c=>{const f=summary(c).first;return f?CAT.termKey(f):null;}, render:renderTermChips},
   {key:'aags', label:'AAGS', get:c=>c.aags||'', render:renderAags, when:()=>majorHasAags()},
+  {key:'fincert', label:'Finance cert', get:c=>finSortKey(c), render:renderFin},
   {key:'units_raw',label:'Units', get:c=>c.units_raw||'', render:c=>esc(c.units_raw||'—')},
   {key:'units_total',label:'Total', num:true, get:c=>c.units_total, render:c=>
      c.units_total==null?'<span class="empty">—</span>':`<span class="num">${c.units_total}</span>`},
@@ -96,6 +97,17 @@ function renderAags(c){
   const [cls,txt]=map[a]||['b-none',a];
   return `<span class="badge ${cls}" ${c.aags_source?`title="${esc(c.aags_source)}"`:''}>${esc(txt)}</span>`;
 }
+// Finance Certificate: what the course is for the certificate (app/fincert.js).
+const finTag=c=>FinCert.tagOf(c.number);
+const finGroups=c=>{const t=finTag(c); if(!t) return []; const g=[]; if(t.core) g.push('core'); if(t.group) g.push(t.group); return g;};
+const finSortKey=c=>{const t=finTag(c); return !t?'':t.core==='core'?'0':t.core?'1':t.group==='A'?'2':'3';};
+function renderFin(c){
+  const t=finTag(c); if(!t) return '<span class="empty">—</span>';
+  const cls=t.core?'fin-core':t.group==='A'?'fin-a':'fin-b';
+  return `<span class="badge ${cls}" title="${esc(FinCert.tip(t))}">${esc(FinCert.label(t))}</span>`+
+    (t.note?` <span class="hint" title="${esc(t.note)}">not offered 26–27</span>`:'')+
+    (t.topic?` <span class="hint" title="${esc(FinCert.tip(t))}">topic: ${esc(t.title)}</span>`:'');
+}
 function renderPrereqs(c){
   if(!c.prereqs || !c.prereqs.length){
     return c.prereq_raw?`<span class="prq">${esc(c.prereq_raw)}</span>`:'<span class="empty">None</span>';
@@ -155,7 +167,7 @@ function getFilters(){
     term:document.getElementById('f_term').value,
     aags:majorHasAags()?checkedVals('aags'):[], cat:checkedVals('cat'), dept:checkedVals('dept'),
     design:document.getElementById('f_design').checked,
-    al:document.getElementById('f_al').checked,
+    al:document.getElementById('f_al').checked, fin:checkedVals('fin-f'),
     umin:numOrNull('u_min'), umax:numOrNull('u_max'),
     hmax:numOrNull('h_max'), rmin:+document.getElementById('r_min').value,
   };
@@ -167,6 +179,7 @@ function passes(c,f){
   if(f.dept.length && !f.dept.includes(c.department)) return false;
   if(f.design && !c.design_approved) return false;
   if(f.al && !c.action_learning) return false;
+  if(f.fin.length && !finGroups(c).some(g=>f.fin.includes(g))) return false;
   if(f.q){
     if(!c.search.includes(f.q)) return false;
   }
@@ -245,7 +258,7 @@ function renderAll(){
 
 // ---- events --------------------------------------------------------------
 document.addEventListener('input',e=>{
-  if(e.target.matches('#search,[data-dept],#f_term,[data-aags],[data-cat],#u_min,#u_max,#h_max,#r_min,#f_starred,#f_design,#f_al'))
+  if(e.target.matches('#search,[data-dept],#f_term,[data-aags],[data-cat],#u_min,#u_max,#h_max,#r_min,#f_starred,#f_design,#f_al,[data-fin-f]'))
     renderRows();
 });
 document.getElementById('headrow').addEventListener('click',e=>{
@@ -275,7 +288,7 @@ document.getElementById('scope-more').addEventListener('click',e=>{
 });
 document.getElementById('resetf').addEventListener('click',()=>{
   document.getElementById('search').value='';
-  document.querySelectorAll('[data-dept],[data-aags],[data-cat]').forEach(x=>x.checked=false);
+  document.querySelectorAll('[data-dept],[data-aags],[data-cat],[data-fin-f]').forEach(x=>x.checked=false);
   document.getElementById('f_term').value='';
   ['u_min','u_max','h_max'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('r_min').value='0';
@@ -285,12 +298,12 @@ document.getElementById('resetf').addEventListener('click',()=>{
   renderRows();
 });
 document.getElementById('export').addEventListener('click',()=>{
-  const cols=['number','title','department','category','terms',...(majorHasAags()?['aags']:[]),'units_raw','units_total',
+  const cols=['number','title','department','category','terms','fincert',...(majorHasAags()?['aags']:[]),'units_raw','units_total',
               'schedule_summary','prereq_raw','eval_hours_in','eval_hours_out','eval_instructor_match',
               ...(HAS_RATINGS?['rating','rating_rationale']:[]),'instructor','url'];
   const rows=COURSES.filter(c=>stars.has(c.id));
   const terms=c=>{const {chips,reason}=summary(c); return chips.length?chips.map(({term,badge})=>`${term} ${badge.label}`):reason;};
-  const field=(c,k)=>k==='terms'?terms(c):k==='schedule_summary'||k==='instructor'?perTermLines(c,k).join(' | '):c[k];
+  const field=(c,k)=>k==='fincert'?FinCert.label(finTag(c)):k==='terms'?terms(c):k==='schedule_summary'||k==='instructor'?perTermLines(c,k).join(' | '):c[k];
   const csv=[cols.join(',')].concat(rows.map(c=>cols.map(k=>{
     let v=field(c,k); if(Array.isArray(v))v=v.join('; '); v=v==null?'':String(v);
     return '"'+v.replace(/"/g,'""')+'"';

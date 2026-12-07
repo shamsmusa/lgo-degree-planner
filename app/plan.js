@@ -65,6 +65,60 @@ if(notices.length) save(PLS.state,STATE);
 refreshItems();
 let hideAudit=false;
 
+// ---- Finance Certificate (app/fincert.js) ----------------------------------
+// Settings live beside the plan: {on, waived401, subs}. Exported with the plan file.
+const FIN_KEY="lgo-dp.fincert";
+function cleanFin(f){f=f&&typeof f==="object"?f:{};
+  return {on:f.on!==false, waived401:!!f.waived401, subs:Array.isArray(f.subs)?f.subs.map(String).filter(Boolean):[]};}
+let FIN=cleanFin(load(FIN_KEY,null));
+function finSave(){save(FIN_KEY,FIN);}
+const finChip=number=>{const t=FinCert.tagOf(number), sub=!t&&FIN.subs.map(FinCert.norm).includes(FinCert.norm(number));
+  if(!t&&!sub) return "";
+  return `<span class="tagchip t-fin" title="${esc(sub?"Approved substitution for a Finance Certificate elective (counts as Elective B)":FinCert.tip(t))}">$ Fin ${esc(sub?"sub":FinCert.label(t))}</span>`;};
+function renderFinPanel(){
+  if(!FIN.on) return `<div class="reqgroup fin"><h4>Finance Certificate</h4>
+    <div class="hint">Not tracking. <a href="#" data-fin="on">Track the MIT Sloan Finance Certificate</a></div></div>`;
+  const r=FinCert.evaluate(planItems,FIN), e=r.electives;
+  const pct=Math.min(100,100*e.units/e.target);
+  let h=`<div class="reqgroup fin"><h4>Finance Certificate <span class="fin-tools"><a href="#" data-fin="settings" title="Waiver, substitutions, hide">⚙</a></span></h4>
+    <div class="reqtotal ${r.met?'met':''}"><span class="rt-l">Certificate</span><span class="rt-v">${r.met?'✓ Complete':`${r.core.filter(c=>c.met).length+(e.met?1:0)}<span class="rt-t">/ 4 parts</span>`}</span></div>`;
+  for(const c of r.core){
+    h+=`<div class="reqrow ${c.met?'met':''}"><div class="rl"><span class="rn">${esc(c.label)}</span>
+      <span class="rv ${c.met?'':'short'}">${c.met?'✓':'—'}</span></div><div class="hint">${esc(c.by)}</div></div>`;
+  }
+  h+=`<div class="reqrow ${e.met?'met':''}"><div class="rl"><span class="rn">Electives A + B</span>
+      <span class="rv ${e.met?'':'short'}">${e.met?'✓ ':''}${e.units} / ${e.target}u · ${e.aCount}/${e.needA} A</span></div>
+    <div class="bar ${e.met?'done':''}"><i style="width:${pct}%"></i></div>
+    <div class="hint" style="margin-top:3px">At least ${e.needA} from Elective A${e.needA>FinCert.MIN_A?' (2 + extra, see below)':''}.</div>
+    ${e.counted.length?`<div class="hint" style="margin-top:3px">Counted: ${e.counted.map(c=>`${esc(c.number)} <span class="fin-g">${c.sub?'sub':c.group}</span> ${c.units}u`).join(", ")}</div>`:''}
+    ${r.notes.map(n=>`<div class="hint" style="margin-top:3px">⚠ ${esc(n)}</div>`).join("")}
+    ${r.unassigned.length?`<div class="hint" style="margin-top:3px">⚠ In Unassigned, not counted yet: ${esc(r.unassigned.join(", "))}.</div>`:''}</div>
+    <div class="hint" style="margin-top:6px"><a href="#" data-fin="browse">Browse certificate courses →</a> · Only one action learning course counts.</div></div>`;
+  return h;
+}
+function finSettingsModal(){
+  openModal("Finance Certificate settings",
+    `<div class="hint" style="margin-bottom:8px">${esc(FinCert.SOURCE)}. Courses you take still count toward your MBA as usual; the certificate is tracked on top.</div>
+     <div class="setrow"><label><input type="checkbox" id="fin-on" ${FIN.on?'checked':''}> Track the Finance Certificate</label></div>
+     <div class="setrow"><label><input type="checkbox" id="fin-waive" ${FIN.waived401?'checked':''}> I waived 15.401 Managerial Finance</label></div>
+     <div class="hint" style="margin:-2px 0 8px 22px">Request a waiver by emailing 401waiver@mit.edu with a memo and supporting documents (coursework, certification or work experience). A waiver means one extra Elective A course.</div>
+     <div class="setrow" style="align-items:flex-start;flex-direction:column;gap:4px"><span>Approved substitutions (course numbers, comma-separated; each counts as Elective B):</span>
+       <input id="fin-subs" value="${esc(FIN.subs.join(", "))}" placeholder="e.g. 15.390, 11.432" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px"></div>
+     <div class="hint" style="margin-bottom:12px">Substitutions must be approved by the Finance Certificate Head before you take the course, and only courses with significant financial content are approved.</div>
+     <button class="primary" id="fin-done">Done</button>`);
+  const apply=()=>{FIN={on:document.getElementById("fin-on").checked,waived401:document.getElementById("fin-waive").checked,
+    subs:document.getElementById("fin-subs").value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean)}; finSave(); renderPlan(); renderAll();};
+  document.getElementById("modal-body").addEventListener("change",apply);
+  document.getElementById("fin-done").addEventListener("click",()=>{apply(); closeModal();});
+}
+document.getElementById("reqpanel").addEventListener("click",e=>{
+  const a=e.target.closest("[data-fin]"); if(!a) return; e.preventDefault();
+  const act=a.getAttribute("data-fin");
+  if(act==="on"){FIN.on=true; finSave(); renderPlan(); renderAll();}
+  else if(act==="settings") finSettingsModal();
+  else if(act==="browse"){ document.querySelectorAll("[data-fin-f]").forEach(x=>x.checked=true); setView("browse"); }
+});
+
 // From Browse or the add-course box (a course id or number). A title or units means a course
 // typed in by hand.
 function addPlanItem(key,title,units,term){
@@ -137,7 +191,7 @@ function renderReqPanel(res=evaluatePlan()){
     }
     h+="</div>";
   }
-  document.getElementById("reqpanel").innerHTML=h;
+  document.getElementById("reqpanel").innerHTML=h+renderFinPanel();
 }
 
 // ---- term grid ----
@@ -189,7 +243,7 @@ function renderTerms(res=evaluatePlan()){
           <span class="pi-title" title="${esc([it.title,known?CAT.sourcesNote(it.course,term):''].filter(Boolean).join('\n'))}">${placeholder?esc((it.tags[0]||'Any category')+' placeholder'):esc(it.title)}</span>
           <input class="pi-u" type="number" min="0" value="${it.units}" data-act="units" data-id="${it.id}">
           ${req?'':`<span class="pi-x" data-act="rm" data-id="${it.id}" title="remove">✕</span>`}</div>
-        <div class="pi-tags">${tagChips}</div>
+        <div class="pi-tags">${tagChips}${FIN.on&&it.number?finChip(it.number):""}</div>
         <div class="pi-controls">${termsel}
           ${req?'':`<label><input type="checkbox" data-act="audit" data-id="${it.id}" ${it.audit?'checked':''}> audit</label>`}</div>
       </div>`;
@@ -376,7 +430,7 @@ document.getElementById("plan-add").addEventListener("click",addCourseModal);
 document.getElementById("plan-placeholder").addEventListener("click",placeholderModal);
 document.getElementById("plan-settings").addEventListener("click",settingsModal);
 document.getElementById("plan-export").addEventListener("click",()=>{
-  const blob=new Blob([JSON.stringify(STATE,null,2)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({...STATE,fincert:FIN},null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lgo_plan.json";a.click();
 });
 document.getElementById("plan-import").addEventListener("click",()=>{
@@ -384,7 +438,7 @@ document.getElementById("plan-import").addEventListener("click",()=>{
   inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{let d;
       try{d=JSON.parse(r.result);}catch(err){alert("Could not read that file: it isn't a plan export (JSON).");return;}
-      try{const m=State.fromFile(CTX,d); STATE=m.state; useMajor(STATE.program);
+      try{const m=State.fromFile(CTX,d); STATE=m.state; useMajor(STATE.program); if(d&&d.fincert){FIN=cleanFin(d.fincert); finSave();}
         notices=[...m.notes,...State.reconcile(CTX,STATE)]; planSave(); renderPlan(); renderSchedule(); renderAll();}
       catch(err){alert("Could not import that plan: "+err.message+".");}};
     r.readAsText(f);};

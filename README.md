@@ -101,6 +101,24 @@ show only them with *★ Starred only*, and download them with *Export starred (
 - **Export / Import** your plan as a file; *Reset* returns to the base plan; *Start blank* clears
   everything except the required courses.
 
+### Finance Certificate
+
+The [MIT Sloan Finance Certificate](https://mitsloan.mit.edu/) (2026–27 requirements sheet, last
+updated 8/20/2026) is tracked on top of the degree: its courses still count toward the MBA as
+usual (`app/fincert.js`, tests in `tests/js/fincert.test.js`).
+
+- **Browse:** a *Finance cert* column (Core, Elective A, Elective B, `AL` for action learning) and
+  a *Finance Certificate* filter. Courses the sheet lists as not offered in AY26–27 are flagged.
+- **Plan:** a *Finance Certificate* section under the requirements: core (15.401; 15.402 or
+  15.434; 15.403) and 39 units of electives with at least 2 from Elective A. Certificate courses
+  get a *$ Fin* chip.
+- **Rules modeled:** waiving 15.401, or using 15.434 for the 15.402 slot, each adds one required
+  Elective A course; only one action learning course counts; 15.450/15.457 and 15.071/15.072 count
+  once; cross-listed numbers (11.431, 6.9350, ...) match. Special subjects (15.S03, ...) count by
+  number, so check that the topic is the certificate's that term.
+- **⚙ settings:** a 15.401 waiver, approved substitutions (each counts as Elective B), or turning
+  tracking off. Saved in the browser and included in the plan export.
+
 ### Schedule
 
 One term of your plan as a week (it opens on the term you're in now; pick any term of your plan).

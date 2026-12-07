@@ -225,3 +225,15 @@ tr.dim td{opacity:.5}
   #view-schedule .plan-wrap{flex-direction:column;align-items:stretch}
   #view-schedule .plan-reqs{width:auto;height:auto;position:static;border-right:none;border-bottom:1px solid var(--line)}
 }
+
+/* Finance Certificate */
+.h1-fin{font-weight:600;color:#0d6b5e;font-size:.8em}
+.badge.fin-core{background:#dff3ee;color:#0d6b5e}
+.badge.fin-a{background:#e3f0fb;color:#1f5fd0}
+.badge.fin-b{background:#eef1f5;color:#4d5b6e}
+.tagchip.t-fin{background:#dff3ee;color:#0d6b5e;font-weight:600}
+.reqgroup.fin{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.reqgroup.fin h4{display:flex;justify-content:space-between;align-items:center;color:#0d6b5e}
+.reqgroup.fin .fin-tools a{text-decoration:none;font-size:14px;color:var(--muted)}
+.reqgroup.fin .reqtotal{margin:6px 0 8px}
+.fin-g{font-size:10px;font-weight:700;color:#0d6b5e}
